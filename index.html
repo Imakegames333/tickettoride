@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket to Ride</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap');
+
+:root {
+  --bg-dark: #1a0f07;
+  --bg-board: #c4a97a;
+  --wood-dark: #3d1f0a;
+  --wood-med: #6b3a1f;
+  --wood-light: #9c6032;
+  --gold: #c8962a;
+  --gold-light: #f0c040;
+  --cream: #f5e8c8;
+  --parchment: #e8d4a8;
+  --red-card: #c0392b;
+  --blue-card: #2980b9;
+  --green-card: #27ae60;
+  --yellow-card: #f39c12;
+  --orange-card: #e67e22;
+  --purple-card: #8e44ad;
+  --white-card: #ecf0f1;
+  --black-card: #2c3e50;
+  --wild-card: #e74c3c;
+  --shadow: rgba(0,0,0,0.6);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg-dark);
+  font-family: 'Crimson Text', serif;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  background-image: 
+    radial-gradient(ellipse at 20% 50%, rgba(80,40,10,0.4) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 50%, rgba(40,20,5,0.4) 0%, transparent 50%);
+}
+
+/* ===== TITLE SCREEN ===== */
+#title-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, #2d1505 0%, #0d0603 100%);
+}
+
+#title-screen::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8962a' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.title-logo {
+  text-align: center;
+  margin-bottom: 50px;
+  position: relative;
+}
+
+.title-logo h1 {
+  font-family: 'Cinzel', serif;
+  font-size: 72px;
+  font-weight: 900;
+  color: var(--gold-light);
+  text-shadow: 0 0 40px rgba(200,150,42,0.8), 0 4px 8px rgba(0,0,0,0.9);
+  letter-spacing: 4px;
+  line-height: 1;
+}
+
+.title-logo .subtitle {
+  font-family: 'Special Elite', cursive;
+  font-size: 22px;
+  color: var(--cream);
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  opacity: 0.8;
+  margin-top: 10px;
+}
+
+.title-decoration {
+  width: 400px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 20px auto;
+}
+
+.mode-select {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.mode-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--cream);
+  background: linear-gradient(135deg, rgba(100,60,20,0.8), rgba(60,30,10,0.9));
+  border: 2px solid var(--gold);
+  padding: 16px 60px;
+  cursor: pointer;
+  transition: all 0.3s;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  min-width: 340px;
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(200,150,42,0.2), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.mode-btn:hover {
+  color: var(--gold-light);
+  border-color: var(--gold-light);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(200,150,42,0.4);
+}
+
+.mode-btn:hover::before { opacity: 1; }
+
+/* ===== MAIN GAME LAYOUT ===== */
+#game-container {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+}
+
+/* ===== TOP BAR ===== */
+#top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, var(--wood-dark), var(--wood-med));
+  border-bottom: 3px solid var(--gold);
+  height: 64px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+
+.game-title-small {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold-light);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  letter-spacing: 2px;
+}
+
+.top-scores {
+  display: flex;
+  gap: 12px;
+}
+
+.player-score-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 2px solid rgba(255,255,255,0.2);
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.player-score-chip.active-turn {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 12px rgba(240,192,64,0.6);
+  transform: scale(1.05);
+}
+
+.player-color-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.4);
+  flex-shrink: 0;
+}
+
+.score-info { display: flex; flex-direction: column; line-height: 1.2; }
+.player-name-chip { font-size: 11px; opacity: 0.8; }
+.player-score-num { font-size: 15px; color: var(--gold-light); }
+.trains-left { font-size: 10px; opacity: 0.7; }
+
+/* ===== MAIN AREA ===== */
+#main-area {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ===== BOARD ===== */
+#board-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+}
+
+#board-container:active { cursor: grabbing; }
+
+#board-svg-wrapper {
+  position: absolute;
+  transform-origin: 0 0;
+  transition: transform 0.1s;
+}
+
+/* ===== RIGHT PANEL ===== */
+#right-panel {
+  width: 260px;
+  background: linear-gradient(180deg, var(--wood-dark), #2a1508);
+  border-left: 3px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+}
+
+.panel-section {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(200,150,42,0.3);
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.panel-title {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  text-align: center;
+  border-bottom: 1px solid rgba(200,150,42,0.3);
+  padding-bottom: 6px;
+}
+
+/* ===== TRAIN CARD DECK ===== */
+.face-up-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.train-card {
+  height: 50px;
+  border-radius: 5px;
+  border: 2px solid rgba(255,255,255,0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.train-card::before {
+  content: '🚂';
+  position: absolute;
+  font-size: 20px;
+  opacity: 0.25;
+  right: 4px;
+  bottom: 2px;
+}
+
+.train-card:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: var(--gold-light);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+}
+
+.train-card:hover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.15);
+}
+
+.deck-card {
+  height: 50px;
+  background: linear-gradient(135deg, #1a0a00, #3d1f0a);
+  border: 2px solid var(--gold);
+  border-radius: 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  color: var(--gold-light);
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 1px;
+}
+
+.deck-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(200,150,42,0.05) 4px,
+    rgba(200,150,42,0.05) 8px
+  );
+}
+
+.deck-card:hover {
+  background: linear-gradient(135deg, #2d1505, #5c2e10);
+  box-shadow: 0 4px 12px rgba(200,150,42,0.3);
+  transform: translateY(-2px);
+}
+
+.deck-count {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold-light);
+  margin-top: 3px;
+}
+
+/* ===== HAND CARDS ===== */
+.hand-cards-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.hand-card-count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: default;
+  min-width: 50px;
+  justify-content: center;
+}
+
+.hand-card-count .card-num {
+  font-size: 14px;
+  color: white;
+}
+
+/* ===== DESTINATION TICKETS ===== */
+.ticket-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(255,255,255,0.1);
+  font-size: 12px;
+  color: var(--cream);
+}
+
+.ticket-item.completed {
+  border-color: #27ae60;
+  background: rgba(39,174,96,0.15);
+}
+
+.ticket-item.failed {
+  border-color: #c0392b;
+  background: rgba(192,57,43,0.15);
+}
+
+.ticket-points {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+/* ===== ACTION BUTTONS ===== */
+.action-btn {
+  width: 100%;
+  padding: 10px;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+  border: 2px solid;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #8B1A1A, #c0392b);
+  border-color: #e74c3c;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #a52020, #e74c3c);
+  box-shadow: 0 4px 12px rgba(231,76,60,0.4);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, var(--wood-dark), var(--wood-med));
+  border-color: var(--gold);
+  color: var(--cream);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--wood-med), var(--wood-light));
+  box-shadow: 0 4px 12px rgba(200,150,42,0.3);
+  transform: translateY(-1px);
+}
+
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ===== BOTTOM BAR / LOG ===== */
+#bottom-bar {
+  height: 80px;
+  background: linear-gradient(180deg, var(--wood-med), var(--wood-dark));
+  border-top: 3px solid var(--gold);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 100;
+}
+
+#action-log {
+  flex: 1;
+  overflow: hidden;
+}
+
+.log-entry {
+  font-family: 'Special Elite', cursive;
+  font-size: 13px;
+  color: var(--cream);
+  opacity: 0.9;
+  line-height: 1.4;
+}
+
+.log-entry.new-turn {
+  color: var(--gold-light);
+  font-weight: 600;
+}
+
+/* ===== ROUTE CLAIM MODAL ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.modal-box {
+  background: linear-gradient(160deg, #2d1a0a, #1a0d05);
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  padding: 30px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(200,150,42,0.2);
+}
+
+.modal-title {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold-light);
+  text-align: center;
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+}
+
+.modal-subtitle {
+  font-size: 15px;
+  color: var(--cream);
+  text-align: center;
+  margin-bottom: 16px;
+  opacity: 0.9;
+}
+
+.color-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.color-choice-btn {
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 2px solid rgba(255,255,255,0.3);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.color-choice-btn:hover {
+  transform: scale(1.08);
+  border-color: white;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+.color-choice-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ===== DESTINATION TICKET MODAL ===== */
+.ticket-choice-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.ticket-choice-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 2px solid rgba(200,150,42,0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+  color: var(--cream);
+}
+
+.ticket-choice-card.selected {
+  border-color: var(--gold-light);
+  background: rgba(200,150,42,0.15);
+}
+
+.ticket-choice-card:hover {
+  border-color: var(--gold);
+  background: rgba(200,150,42,0.1);
+}
+
+.ticket-route {
+  font-family: 'Special Elite', cursive;
+  font-size: 13px;
+}
+
+.ticket-val {
+  font-family: 'Cinzel', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+/* ===== END GAME SCREEN ===== */
+#end-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(0,0,0,0.92);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+}
+
+.end-title {
+  font-family: 'Cinzel', serif;
+  font-size: 52px;
+  font-weight: 900;
+  color: var(--gold-light);
+  text-shadow: 0 0 40px rgba(200,150,42,0.8);
+  margin-bottom: 10px;
+  letter-spacing: 4px;
+}
+
+.end-subtitle {
+  font-family: 'Special Elite', cursive;
+  font-size: 18px;
+  color: var(--cream);
+  margin-bottom: 40px;
+  letter-spacing: 3px;
+}
+
+.end-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 40px;
+  min-width: 400px;
+}
+
+.end-score-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 8px;
+  border: 2px solid rgba(200,150,42,0.3);
+}
+
+.end-score-row.winner {
+  border-color: var(--gold-light);
+  background: rgba(200,150,42,0.15);
+}
+
+.end-rank {
+  font-family: 'Cinzel', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gold);
+  width: 40px;
+}
+
+.end-player-name {
+  flex: 1;
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  color: var(--cream);
+}
+
+.end-score-total {
+  font-family: 'Cinzel', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.end-score-detail {
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+  text-align: right;
+}
+
+/* ===== NOTIFICATION ===== */
+#notification {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: linear-gradient(135deg, #1a0d05, #2d1a0a);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-family: 'Special Elite', cursive;
+  font-size: 15px;
+  color: var(--cream);
+  z-index: 800;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  text-align: center;
+  max-width: 400px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+
+#notification.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== CARD COLORS ===== */
+.color-red { background: linear-gradient(135deg, #922b21, #c0392b); }
+.color-blue { background: linear-gradient(135deg, #1a5276, #2980b9); }
+.color-green { background: linear-gradient(135deg, #1e8449, #27ae60); }
+.color-yellow { background: linear-gradient(135deg, #d68910, #f39c12); }
+.color-orange { background: linear-gradient(135deg, #ca6f1e, #e67e22); }
+.color-purple { background: linear-gradient(135deg, #6c3483, #8e44ad); }
+.color-white { background: linear-gradient(135deg, #aab7b8, #d5d8dc); color: #2c3e50 !important; text-shadow: none !important; }
+.color-black { background: linear-gradient(135deg, #1c2833, #2c3e50); }
+.color-wild { background: linear-gradient(135deg, #7d6608, #f1c40f); color: #1a0d05 !important; text-shadow: none !important; }
+.color-gray { background: linear-gradient(135deg, #515a5a, #717d7e); }
+
+/* PLAYER COLORS */
+.pcolor-red { background-color: #e74c3c; }
+.pcolor-blue { background-color: #3498db; }
+.pcolor-green { background-color: #2ecc71; }
+.pcolor-yellow { background-color: #f1c40f; }
+
+/* ===== TOOLTIPS ===== */
+.tooltip-route {
+  position: absolute;
+  background: rgba(20,10,5,0.95);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: 'Special Elite', cursive;
+  font-size: 12px;
+  color: var(--cream);
+  pointer-events: none;
+  z-index: 300;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  transform: translate(-50%, -120%);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+
+/* ===== ANIMATIONS ===== */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(240,192,64,0.4); }
+  50% { box-shadow: 0 0 20px rgba(240,192,64,0.8); }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(30px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes float-score {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-60px); opacity: 0; }
+}
+
+.float-score-anim {
+  position: fixed;
+  font-family: 'Cinzel', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gold-light);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  pointer-events: none;
+  z-index: 999;
+  animation: float-score 1.5s ease-out forwards;
+}
+
+/* 3D CARD FLIP */
+.card-3d-wrapper {
+  perspective: 600px;
+}
+
+.card-3d-inner {
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+}
+
+.card-3d-inner:hover {
+  transform: rotateY(-15deg) rotateX(5deg);
+}
+
+/* ROUTE HOVER */
+.route-segment {
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.route-segment:hover { filter: brightness(1.4); }
+
+/* CURRENT PLAYER INDICATOR */
+#current-player-indicator {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  color: var(--gold-light);
+  background: rgba(20,10,5,0.9);
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  padding: 8px 20px;
+  z-index: 200;
+  text-align: center;
+  letter-spacing: 1px;
+  pointer-events: none;
+  transition: all 0.3s;
+}
+
+/* ZOOM CONTROLS */
+#zoom-controls {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 100;
+}
+
+.zoom-btn {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--wood-dark), var(--wood-med));
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  color: var(--gold-light);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-family: monospace;
+}
+
+.zoom-btn:hover {
+  background: linear-gradient(135deg, var(--wood-med), var(--wood-light));
+  box-shadow: 0 2px 8px rgba(200,150,42,0.4);
+}
+
+/* HELP ICON */
+#help-btn {
+  position: absolute;
+  bottom: 16px;
+  left: 60px;
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--wood-dark), var(--wood-med));
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold-light);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-family: serif;
+  z-index: 100;
+}
+
+#help-btn:hover {
+  box-shadow: 0 2px 8px rgba(200,150,42,0.4);
+  background: linear-gradient(135deg, var(--wood-med), var(--wood-light));
+}
+
+/* CPU THINKING */
+#cpu-thinking {
+  position: fixed;
+  bottom: 100px;
+  right: 280px;
+  font-family: 'Special Elite', cursive;
+  font-size: 13px;
+  color: var(--cream);
+  background: rgba(20,10,5,0.85);
+  border: 1px solid rgba(200,150,42,0.4);
+  border-radius: 6px;
+  padding: 6px 14px;
+  z-index: 200;
+  display: none;
+}
+
+#cpu-thinking.show { display: block; }
+
+/* LONG ROUTE BONUS BADGE */
+.longest-route-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #7d6608, #f1c40f);
+  color: #1a0d05;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 3px;
+  margin-left: 5px;
+  letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen">
+  <div class="title-logo">
+    <h1>TICKET TO RIDE</h1>
+    <div class="title-decoration"></div>
+    <div class="subtitle">America</div>
+  </div>
+  <div class="mode-select">
+    <button class="mode-btn" onclick="startGame(1,3)">🚂 1 Player vs 3 CPU</button>
+    <button class="mode-btn" onclick="startGame(2,2)">👥 2 Players vs 2 CPU</button>
+  </div>
+</div>
+
+<!-- GAME CONTAINER -->
+<div id="game-container">
+
+  <!-- TOP BAR -->
+  <div id="top-bar">
+    <div class="game-title-small">🚂 TICKET TO RIDE</div>
+    <div class="top-scores" id="top-scores-container"></div>
+    <div style="font-family:'Special Elite',cursive; color:var(--cream); font-size:12px; opacity:0.7;" id="phase-display">Draw Phase</div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div id="main-area">
+
+    <!-- BOARD -->
+    <div id="board-container">
+      <div id="board-svg-wrapper">
+        <!-- SVG injected by JS -->
+      </div>
+      <div id="zoom-controls">
+        <button class="zoom-btn" onclick="zoomIn()">+</button>
+        <button class="zoom-btn" onclick="zoomOut()">−</button>
+        <button class="zoom-btn" onclick="resetZoom()" style="font-size:12px;">⟳</button>
+      </div>
+      <button id="help-btn" onclick="showHelp()">?</button>
+      <div id="cpu-thinking">🤔 CPU thinking...</div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <!-- Train Card Deck -->
+      <div class="panel-section" id="card-section">
+        <div class="panel-title">Train Cards</div>
+        <div class="face-up-cards" id="face-up-cards"></div>
+        <div class="deck-card" id="draw-deck" onclick="drawFromDeck()">
+          <div style="text-align:center">
+            <div>DRAW DECK</div>
+            <div class="deck-count" id="deck-count">-</div>
+          </div>
+        </div>
+        <div style="font-family:'Special Elite',cursive; font-size:11px; color:rgba(255,255,255,0.5); text-align:center; margin-top:4px;" id="draw-instructions">
+          Click cards to draw
+        </div>
+      </div>
+
+      <!-- Destination Tickets Deck -->
+      <div class="panel-section">
+        <div class="panel-title">Ticket Deck</div>
+        <div class="deck-card" id="ticket-deck-btn" onclick="drawTickets()" style="height:44px;">
+          <div style="text-align:center; font-size:11px;">
+            <div>DESTINATION TICKETS</div>
+            <div class="deck-count" id="ticket-deck-count">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Your Hand -->
+      <div class="panel-section" id="hand-section">
+        <div class="panel-title">Your Hand</div>
+        <div class="hand-cards-grid" id="hand-cards-grid"></div>
+        <div style="font-family:'Special Elite',cursive; font-size:11px; color:var(--gold); text-align:center; margin-top:6px;">
+          Total: <span id="hand-total">0</span> cards
+        </div>
+      </div>
+
+      <!-- Destination Tickets -->
+      <div class="panel-section" id="tickets-section">
+        <div class="panel-title">Your Tickets</div>
+        <div id="tickets-list"></div>
+      </div>
+
+      <!-- Claim Route Button -->
+      <button class="action-btn btn-primary" id="claim-route-btn" onclick="enterClaimMode()" disabled>
+        🚂 Claim Route
+      </button>
+
+      <!-- End Turn / Pass -->
+      <button class="action-btn btn-secondary" id="end-turn-btn" onclick="endTurn()" disabled>
+        End Turn
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottom-bar">
+    <div id="action-log">
+      <div class="log-entry" id="log-line-1">Welcome to Ticket to Ride! Drawing initial cards...</div>
+      <div class="log-entry" id="log-line-2" style="opacity:0.6;font-size:12px;">Game starting...</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:4px; min-width:120px; text-align:right;">
+      <div style="font-family:'Cinzel',serif; font-size:11px; color:var(--gold);">TURN</div>
+      <div style="font-family:'Cinzel',serif; font-size:22px; font-weight:700; color:var(--gold-light);" id="turn-counter">1</div>
+    </div>
+  </div>
+
+  <!-- CURRENT PLAYER INDICATOR -->
+  <div id="current-player-indicator">Your Turn</div>
+
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notification"></div>
+
+<!-- END SCREEN -->
+<div id="end-screen">
+  <div class="end-title">🏆 GAME OVER</div>
+  <div class="end-subtitle">Final Standings</div>
+  <div class="end-scores" id="end-scores-container"></div>
+  <button class="mode-btn" onclick="location.reload()">Play Again</button>
+</div>
+
+<script>
+// ============================================================
+// TICKET TO RIDE — COMPLETE GAME ENGINE
+// ============================================================
+
+// ===== GAME DATA =====
+
+const CITIES = {
+  'vancouver': {x:88, y:120, label:'Vancouver'},
+  'calgary': {x:230, y:100, label:'Calgary'},
+  'seattle': {x:90, y:168, label:'Seattle'},
+  'helena': {x:290, y:225, label:'Helena'},
+  'portland': {x:80, y:215, label:'Portland'},
+  'salt_lake_city': {x:215, y:320, label:'Salt Lake City'},
+  'san_francisco': {x:75, y:360, label:'San Francisco'},
+  'las_vegas': {x:178, y:380, label:'Las Vegas'},
+  'los_angeles': {x:118, y:430, label:'Los Angeles'},
+  'phoenix': {x:222, y:435, label:'Phoenix'},
+  'winnipeg': {x:470, y:105, label:'Winnipeg'},
+  'duluth': {x:570, y:195, label:'Duluth'},
+  'sault_st_marie': {x:655, y:155, label:'Sault St. Marie'},
+  'omaha': {x:530, y:295, label:'Omaha'},
+  'denver': {x:362, y:320, label:'Denver'},
+  'santa_fe': {x:330, y:410, label:'Santa Fe'},
+  'oklahoma_city': {x:468, y:415, label:'Oklahoma City'},
+  'el_paso': {x:320, y:480, label:'El Paso'},
+  'dallas': {x:510, y:480, label:'Dallas'},
+  'kansas_city': {x:538, y:340, label:'Kansas City'},
+  'saint_louis': {x:600, y:345, label:'Saint Louis'},
+  'chicago': {x:633, y:268, label:'Chicago'},
+  'toronto': {x:730, y:190, label:'Toronto'},
+  'montreal': {x:820, y:128, label:'Montréal'},
+  'boston': {x:868, y:168, label:'Boston'},
+  'new_york': {x:852, y:232, label:'New York'},
+  'pittsburgh': {x:773, y:268, label:'Pittsburgh'},
+  'washington': {x:822, y:308, label:'Washington'},
+  'raleigh': {x:785, y:358, label:'Raleigh'},
+  'nashville': {x:680, y:380, label:'Nashville'},
+  'atlanta': {x:700, y:435, label:'Atlanta'},
+  'charleston': {x:790, y:415, label:'Charleston'},
+  'new_orleans': {x:598, y:490, label:'New Orleans'},
+  'houston': {x:510, y:508, label:'Houston'},
+  'miami': {x:798, y:510, label:'Miami'},
+  'little_rock': {x:580, y:430, label:'Little Rock'},
+};
+
+const ROUTES = [
+  // Vancouver - Seattle (2 routes)
+  {id:'r1', from:'vancouver', to:'seattle', color:'gray', length:1, double:true, id2:'r1b'},
+  {id:'r1b', from:'vancouver', to:'seattle', color:'gray', length:1, double:true, partnerId:'r1'},
+  // Vancouver - Calgary
+  {id:'r2', from:'vancouver', to:'calgary', color:'gray', length:3},
+  // Seattle - Calgary
+  {id:'r3', from:'seattle', to:'calgary', color:'gray', length:4},
+  // Seattle - Helena
+  {id:'r4', from:'seattle', to:'helena', color:'yellow', length:6},
+  // Seattle - Portland (2 routes)
+  {id:'r5', from:'seattle', to:'portland', color:'gray', length:1, double:true, id2:'r5b'},
+  {id:'r5b', from:'seattle', to:'portland', color:'gray', length:1, double:true, partnerId:'r5'},
+  // Portland - Salt Lake City
+  {id:'r6', from:'portland', to:'salt_lake_city', color:'blue', length:6},
+  // Portland - San Francisco (2 routes)
+  {id:'r7', from:'portland', to:'san_francisco', color:'green', length:5, double:true, id2:'r7b'},
+  {id:'r7b', from:'portland', to:'san_francisco', color:'purple', length:5, double:true, partnerId:'r7'},
+  // Calgary - Helena
+  {id:'r8', from:'calgary', to:'helena', color:'gray', length:4},
+  // Calgary - Winnipeg
+  {id:'r9', from:'calgary', to:'winnipeg', color:'white', length:6},
+  // Helena - Salt Lake City
+  {id:'r10', from:'helena', to:'salt_lake_city', color:'purple', length:3},
+  // Helena - Denver
+  {id:'r11', from:'helena', to:'denver', color:'green', length:4},
+  // Helena - Omaha
+  {id:'r12', from:'helena', to:'omaha', color:'red', length:5},
+  // Helena - Duluth
+  {id:'r13', from:'helena', to:'duluth', color:'orange', length:6},
+  // Helena - Winnipeg
+  {id:'r14', from:'helena', to:'winnipeg', color:'blue', length:4},
+  // San Francisco - Salt Lake City (2 routes)
+  {id:'r15', from:'san_francisco', to:'salt_lake_city', color:'orange', length:5, double:true, id2:'r15b'},
+  {id:'r15b', from:'san_francisco', to:'salt_lake_city', color:'white', length:5, double:true, partnerId:'r15'},
+  // San Francisco - Los Angeles (2 routes)
+  {id:'r16', from:'san_francisco', to:'los_angeles', color:'yellow', length:3, double:true, id2:'r16b'},
+  {id:'r16b', from:'san_francisco', to:'los_angeles', color:'purple', length:3, double:true, partnerId:'r16'},
+  // Las Vegas - Los Angeles
+  {id:'r17', from:'las_vegas', to:'los_angeles', color:'gray', length:2},
+  // Las Vegas - Salt Lake City
+  {id:'r18', from:'las_vegas', to:'salt_lake_city', color:'orange', length:3},
+  // Los Angeles - Phoenix
+  {id:'r19', from:'los_angeles', to:'phoenix', color:'gray', length:3},
+  // Los Angeles - El Paso
+  {id:'r20', from:'los_angeles', to:'el_paso', color:'black', length:6},
+  // Phoenix - Denver
+  {id:'r21', from:'phoenix', to:'denver', color:'white', length:5},
+  // Phoenix - Santa Fe
+  {id:'r22', from:'phoenix', to:'santa_fe', color:'gray', length:3},
+  // Phoenix - El Paso
+  {id:'r23', from:'phoenix', to:'el_paso', color:'gray', length:3},
+  // Salt Lake City - Denver (2 routes)
+  {id:'r24', from:'salt_lake_city', to:'denver', color:'yellow', length:3, double:true, id2:'r24b'},
+  {id:'r24b', from:'salt_lake_city', to:'denver', color:'red', length:3, double:true, partnerId:'r24'},
+  // Denver - Santa Fe
+  {id:'r25', from:'denver', to:'santa_fe', color:'gray', length:2},
+  // Denver - Oklahoma City
+  {id:'r26', from:'denver', to:'oklahoma_city', color:'red', length:4},
+  // Denver - Kansas City (2 routes)
+  {id:'r27', from:'denver', to:'kansas_city', color:'black', length:4, double:true, id2:'r27b'},
+  {id:'r27b', from:'denver', to:'kansas_city', color:'orange', length:4, double:true, partnerId:'r27'},
+  // Denver - Omaha
+  {id:'r28', from:'denver', to:'omaha', color:'purple', length:4},
+  // Santa Fe - Oklahoma City
+  {id:'r29', from:'santa_fe', to:'oklahoma_city', color:'blue', length:3},
+  // Santa Fe - El Paso
+  {id:'r30', from:'santa_fe', to:'el_paso', color:'gray', length:2},
+  // El Paso - Houston
+  {id:'r31', from:'el_paso', to:'houston', color:'green', length:6},
+  // El Paso - Dallas
+  {id:'r32', from:'el_paso', to:'dallas', color:'red', length:4},
+  // El Paso - Oklahoma City
+  {id:'r33', from:'el_paso', to:'oklahoma_city', color:'yellow', length:5},
+  // Oklahoma City - Kansas City (2 routes)
+  {id:'r34', from:'oklahoma_city', to:'kansas_city', color:'blue', length:2, double:true, id2:'r34b'},
+  {id:'r34b', from:'oklahoma_city', to:'kansas_city', color:'purple', length:2, double:true, partnerId:'r34'},
+  // Oklahoma City - Dallas (2 routes)
+  {id:'r35', from:'oklahoma_city', to:'dallas', color:'gray', length:2, double:true, id2:'r35b'},
+  {id:'r35b', from:'oklahoma_city', to:'dallas', color:'gray', length:2, double:true, partnerId:'r35'},
+  // Oklahoma City - Little Rock
+  {id:'r36', from:'oklahoma_city', to:'little_rock', color:'gray', length:2},
+  // Dallas - Little Rock
+  {id:'r37', from:'dallas', to:'little_rock', color:'gray', length:2},
+  // Dallas - Houston (2 routes)
+  {id:'r38', from:'dallas', to:'houston', color:'gray', length:1, double:true, id2:'r38b'},
+  {id:'r38b', from:'dallas', to:'houston', color:'gray', length:1, double:true, partnerId:'r38'},
+  // Houston - New Orleans
+  {id:'r39', from:'houston', to:'new_orleans', color:'gray', length:2},
+  // Little Rock - Saint Louis
+  {id:'r40', from:'little_rock', to:'saint_louis', color:'gray', length:2},
+  // Little Rock - Nashville
+  {id:'r41', from:'little_rock', to:'nashville', color:'white', length:3},
+  // Little Rock - New Orleans
+  {id:'r42', from:'little_rock', to:'new_orleans', color:'green', length:3},
+  // New Orleans - Atlanta
+  {id:'r43', from:'new_orleans', to:'atlanta', color:'orange', length:4},
+  // New Orleans - Miami
+  {id:'r44', from:'new_orleans', to:'miami', color:'red', length:6},
+  // Kansas City - Saint Louis (2 routes)
+  {id:'r45', from:'kansas_city', to:'saint_louis', color:'blue', length:2, double:true, id2:'r45b'},
+  {id:'r45b', from:'kansas_city', to:'saint_louis', color:'purple', length:2, double:true, partnerId:'r45'},
+  // Kansas City - Omaha (2 routes)
+  {id:'r46', from:'kansas_city', to:'omaha', color:'gray', length:1, double:true, id2:'r46b'},
+  {id:'r46b', from:'kansas_city', to:'omaha', color:'gray', length:1, double:true, partnerId:'r46'},
+  // Saint Louis - Chicago (2 routes)
+  {id:'r47', from:'saint_louis', to:'chicago', color:'green', length:2, double:true, id2:'r47b'},
+  {id:'r47b', from:'saint_louis', to:'chicago', color:'white', length:2, double:true, partnerId:'r47'},
+  // Saint Louis - Nashville
+  {id:'r48', from:'saint_louis', to:'nashville', color:'gray', length:2},
+  // Saint Louis - Pittsburgh
+  {id:'r49', from:'saint_louis', to:'pittsburgh', color:'green', length:5},
+  // Omaha - Chicago
+  {id:'r50', from:'omaha', to:'chicago', color:'blue', length:4},
+  // Omaha - Duluth (2 routes)
+  {id:'r51', from:'omaha', to:'duluth', color:'gray', length:2, double:true, id2:'r51b'},
+  {id:'r51b', from:'omaha', to:'duluth', color:'gray', length:2, double:true, partnerId:'r51'},
+  // Winnipeg - Duluth
+  {id:'r52', from:'winnipeg', to:'duluth', color:'black', length:4},
+  // Winnipeg - Sault_st_marie
+  {id:'r53', from:'winnipeg', to:'sault_st_marie', color:'gray', length:6},
+  // Duluth - Chicago
+  {id:'r54', from:'duluth', to:'chicago', color:'red', length:3},
+  // Duluth - Sault_st_marie
+  {id:'r55', from:'duluth', to:'sault_st_marie', color:'gray', length:3},
+  // Duluth - Toronto
+  {id:'r56', from:'duluth', to:'toronto', color:'purple', length:6},
+  // Chicago - Pittsburgh (2 routes)
+  {id:'r57', from:'chicago', to:'pittsburgh', color:'orange', length:3, double:true, id2:'r57b'},
+  {id:'r57b', from:'chicago', to:'pittsburgh', color:'black', length:3, double:true, partnerId:'r57'},
+  // Chicago - Toronto
+  {id:'r58', from:'chicago', to:'toronto', color:'white', length:4},
+  // Sault_st_marie - Toronto
+  {id:'r59', from:'sault_st_marie', to:'toronto', color:'gray', length:2},
+  // Sault_st_marie - Montreal
+  {id:'r60', from:'sault_st_marie', to:'montreal', color:'black', length:5},
+  // Toronto - Pittsburgh
+  {id:'r61', from:'toronto', to:'pittsburgh', color:'gray', length:2},
+  // Toronto - Montreal
+  {id:'r62', from:'toronto', to:'montreal', color:'gray', length:3},
+  // Montreal - Boston (2 routes)
+  {id:'r63', from:'montreal', to:'boston', color:'gray', length:2, double:true, id2:'r63b'},
+  {id:'r63b', from:'montreal', to:'boston', color:'gray', length:2, double:true, partnerId:'r63'},
+  // Montreal - New York
+  {id:'r64', from:'montreal', to:'new_york', color:'blue', length:3},
+  // Boston - New York (2 routes)
+  {id:'r65', from:'boston', to:'new_york', color:'yellow', length:2, double:true, id2:'r65b'},
+  {id:'r65b', from:'boston', to:'new_york', color:'red', length:2, double:true, partnerId:'r65'},
+  // New York - Pittsburgh (2 routes)
+  {id:'r66', from:'new_york', to:'pittsburgh', color:'white', length:2, double:true, id2:'r66b'},
+  {id:'r66b', from:'new_york', to:'pittsburgh', color:'green', length:2, double:true, partnerId:'r66'},
+  // New York - Washington (2 routes)
+  {id:'r67', from:'new_york', to:'washington', color:'orange', length:2, double:true, id2:'r67b'},
+  {id:'r67b', from:'new_york', to:'washington', color:'black', length:2, double:true, partnerId:'r67'},
+  // Pittsburgh - Washington
+  {id:'r68', from:'pittsburgh', to:'washington', color:'gray', length:2},
+  // Pittsburgh - Raleigh (2 routes)
+  {id:'r69', from:'pittsburgh', to:'raleigh', color:'gray', length:2, double:true, id2:'r69b'},
+  {id:'r69b', from:'pittsburgh', to:'raleigh', color:'gray', length:2, double:true, partnerId:'r69'},
+  // Pittsburgh - Nashville
+  {id:'r70', from:'pittsburgh', to:'nashville', color:'yellow', length:4},
+  // Washington - Raleigh (2 routes)
+  {id:'r71', from:'washington', to:'raleigh', color:'gray', length:2, double:true, id2:'r71b'},
+  {id:'r71b', from:'washington', to:'raleigh', color:'gray', length:2, double:true, partnerId:'r71'},
+  // Raleigh - Nashville
+  {id:'r72', from:'raleigh', to:'nashville', color:'black', length:3},
+  // Raleigh - Charleston
+  {id:'r73', from:'raleigh', to:'charleston', color:'gray', length:2},
+  // Raleigh - Atlanta (2 routes)
+  {id:'r74', from:'raleigh', to:'atlanta', color:'gray', length:2, double:true, id2:'r74b'},
+  {id:'r74b', from:'raleigh', to:'atlanta', color:'gray', length:2, double:true, partnerId:'r74'},
+  // Nashville - Atlanta
+  {id:'r75', from:'nashville', to:'atlanta', color:'gray', length:1},
+  // Charleston - Atlanta
+  {id:'r76', from:'charleston', to:'atlanta', color:'gray', length:2},
+  // Charleston - Miami
+  {id:'r77', from:'charleston', to:'miami', color:'purple', length:4},
+  // Atlanta - Miami
+  {id:'r78', from:'atlanta', to:'miami', color:'blue', length:5},
+  // Atlanta - New Orleans
+  {id:'r79', from:'atlanta', to:'new_orleans', color:'yellow', length:4},
+];
+
+const DESTINATION_TICKETS = [
+  {from:'los_angeles', to:'new_york', points:21},
+  {from:'duluth', to:'houston', points:8},
+  {from:'sault_st_marie', to:'nashville', points:8},
+  {from:'new_york', to:'atlanta', points:6},
+  {from:'portland', to:'nashville', points:17},
+  {from:'vancouver', to:'montreal', points:20},
+  {from:'los_angeles', to:'miami', points:20},
+  {from:'los_angeles', to:'chicago', points:16},
+  {from:'vancouver', to:'santa_fe', points:13},
+  {from:'boston', to:'miami', points:12},
+  {from:'chicago', to:'new_orleans', points:7},
+  {from:'montreal', to:'atlanta', points:9},
+  {from:'seattle', to:'new_york', points:22},
+  {from:'toronto', to:'miami', points:10},
+  {from:'dallas', to:'new_york', points:11},
+  {from:'winnipeg', to:'little_rock', points:11},
+  {from:'duluth', to:'el_paso', points:10},
+  {from:'toronto', to:'new_york', points:4},// adjusted
+  {from:'seattle', to:'los_angeles', points:9},
+  {from:'montreal', to:'new_orleans', points:13},
+  {from:'chicago', to:'santa_fe', points:9},
+  {from:'kansas_city', to:'houston', points:5},
+  {from:'portland', to:'phoenix', points:11},
+  {from:'winnipeg', to:'houston', points:12},
+  {from:'calgary', to:'salt_lake_city', points:7},
+  {from:'denver', to:'pittsburgh', points:11},
+  {from:'helena', to:'new_york', points:22}, // corrected from original
+  {from:'denver', to:'el_paso', points:4},
+  {from:'philadelphia', to:'nashville', points:5}, // remapped
+  {from:'nashville', to:'new_york', points:6}, // adjusted
+];
+
+const ROUTE_POINTS = {1:1, 2:2, 3:4, 4:7, 5:10, 6:15};
+
+const CARD_COLORS = ['red','blue','green','yellow','orange','purple','white','black','wild'];
+const PLAYER_COLORS = ['red','blue','green','yellow'];
+const PLAYER_NAMES_CPU = ['Victoria','Edmund','Charlotte'];
+
+// ===== GAME STATE =====
+let G = {
+  numHumans: 1,
+  numCPU: 3,
+  players: [],
+  currentPlayer: 0,
+  viewingPlayer: 0,   // which player's hand/tickets the panel shows
+  turn: 1,
+  phase: 'draw', // draw, claim, tickets
+  drawCount: 0, // 0, 1, or 2 cards drawn this turn
+  cardDeck: [],
+  faceUpCards: [],
+  ticketDeck: [],
+  discardPile: [],
+  routes: {},    // routeId -> playerId
+  claimMode: false,
+  selectedRoute: null,
+  gameOver: false,
+  lastRound: false,
+  lastRoundTrigger: -1,
+  longestRouteHolder: -1,
+  longestRouteLength: 0,
+  totalTurns: 0,
+  boardScale: 0.95,
+  boardX: 0,
+  boardY: 0,
+  isDragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  dragStartBoardX: 0,
+  dragStartBoardY: 0,
+};
+
+// ===== UTILITIES =====
+
+function shuffle(arr) {
+  for(let i=arr.length-1; i>0; i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function buildCardDeck() {
+  let deck = [];
+  CARD_COLORS.forEach(c => {
+    const count = c==='wild' ? 14 : 12;
+    for(let i=0;i<count;i++) deck.push(c);
+  });
+  return shuffle(deck);
+}
+
+function drawCard(deck, discard) {
+  if(deck.length === 0) {
+    // Reshuffle discard
+    deck.push(...shuffle([...discard]));
+    discard.length = 0;
+  }
+  return deck.shift();
+}
+
+function canClaimRoute(route, player) {
+  if(G.routes[route.id]) return false; // already claimed
+  if(player.trains < route.length) return false;
+  // Check double route partner
+  if(route.double) {
+    const pid = route.partnerId || route.id2;
+    const partnerId = route.partnerId || route.id2;
+    if(partnerId && G.routes[partnerId] !== undefined) {
+      // In 2-3 player game, cannot claim both double routes
+      const totalPlayers = G.players.length;
+      if(totalPlayers < 4) return false;
+      // In 4-player game, cannot claim both if same player owns the other
+      if(G.routes[partnerId] === G.players.indexOf(player)) return false;
+    }
+  }
+  return true;
+}
+
+function getColorCount(hand, color) {
+  return hand.filter(c => c === color).length;
+}
+
+function getWildCount(hand) {
+  return hand.filter(c => c === 'wild').length;
+}
+
+function canAffordRoute(route, hand) {
+  const colors = route.color === 'gray' 
+    ? CARD_COLORS.filter(c => c !== 'wild')
+    : [route.color];
+  
+  const wilds = getWildCount(hand);
+  for(const color of colors) {
+    if(getColorCount(hand, color) + wilds >= route.length) return color;
+  }
+  // Check if enough wilds alone (shouldn't happen with normal deck)
+  return null;
+}
+
+function getAffordableColors(route, hand) {
+  const wilds = getWildCount(hand);
+  if(route.color !== 'gray') {
+    const count = getColorCount(hand, route.color);
+    return (count + wilds >= route.length) ? [route.color] : [];
+  }
+  // Gray route - any color
+  return CARD_COLORS.filter(c => c !== 'wild').filter(c => {
+    return getColorCount(hand, c) + wilds >= route.length;
+  });
+}
+
+// ===== SCORING =====
+
+function routeScore(length) {
+  return ROUTE_POINTS[length] || 0;
+}
+
+function computeLongestContinuousRoute(playerId) {
+  const playerRoutes = ROUTES.filter(r => G.routes[r.id] === playerId);
+  if(playerRoutes.length === 0) return 0;
+  
+  // Build adjacency list of cities connected by this player
+  const adj = {};
+  playerRoutes.forEach(r => {
+    if(!adj[r.from]) adj[r.from] = [];
+    if(!adj[r.to]) adj[r.to] = [];
+    adj[r.from].push({city: r.to, len: r.length, routeId: r.id});
+    adj[r.to].push({city: r.from, len: r.length, routeId: r.id});
+  });
+  
+  let maxLen = 0;
+  
+  function dfs(city, visited, currentLen) {
+    maxLen = Math.max(maxLen, currentLen);
+    const neighbors = adj[city] || [];
+    for(const {city: next, len, routeId} of neighbors) {
+      if(!visited.has(routeId)) {
+        visited.add(routeId);
+        dfs(next, visited, currentLen + len);
+        visited.delete(routeId);
+      }
+    }
+  }
+  
+  Object.keys(adj).forEach(startCity => {
+    dfs(startCity, new Set(), 0);
+  });
+  
+  return maxLen;
+}
+
+function checkTicketCompleted(ticket, playerId) {
+  const playerRoutes = new Set(ROUTES.filter(r => G.routes[r.id] === playerId).map(r => r.id));
+  
+  // BFS/DFS to check connectivity
+  const adj = {};
+  ROUTES.filter(r => G.routes[r.id] === playerId).forEach(r => {
+    if(!adj[r.from]) adj[r.from] = new Set();
+    if(!adj[r.to]) adj[r.to] = new Set();
+    adj[r.from].add(r.to);
+    adj[r.to].add(r.from);
+  });
+  
+  const visited = new Set();
+  const queue = [ticket.from];
+  visited.add(ticket.from);
+  
+  while(queue.length > 0) {
+    const city = queue.shift();
+    if(city === ticket.to) return true;
+    const neighbors = adj[city] || new Set();
+    for(const next of neighbors) {
+      if(!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return false;
+}
+
+function computeFinalScores() {
+  // Recalculate longest route for all players
+  let maxLen = 0;
+  let maxPlayer = -1;
+  G.players.forEach((p, i) => {
+    const len = computeLongestContinuousRoute(i);
+    p.longestRoute = len;
+    if(len > maxLen) { maxLen = len; maxPlayer = i; }
+  });
+  
+  G.players.forEach((p, i) => {
+    p.ticketBonus = 0;
+    p.ticketPenalty = 0;
+    p.tickets.forEach(t => {
+      if(checkTicketCompleted(t, i)) {
+        p.ticketBonus += t.points;
+        t.completed = true;
+      } else {
+        p.ticketPenalty += t.points;
+        t.failed = true;
+      }
+    });
+    p.longestRouteBonus = (i === maxPlayer && maxLen >= 6) ? 10 : 0;
+    p.finalScore = p.score + p.ticketBonus - p.ticketPenalty + p.longestRouteBonus;
+  });
+}
+
+// ===== BOARD RENDERING =====
+
+const BOARD_W = 960;
+const BOARD_H = 600;
+
+function getCardColorHex(color) {
+  const map = {
+    red:'#c0392b', blue:'#2980b9', green:'#27ae60', yellow:'#f0c040',
+    orange:'#e67e22', purple:'#8e44ad', white:'#d5d8dc', black:'#2c3e50',
+    wild:'#e8b84b', gray:'#7f8c8d'
+  };
+  return map[color] || '#888';
+}
+
+function getPlayerColorHex(playerId) {
+  const colors = ['#e74c3c','#3498db','#2ecc71','#f1c40f'];
+  return colors[playerId] || '#888';
+}
+
+function routeSegmentPath(from, to, length, offset, routeIdx) {
+  const fx = CITIES[from].x, fy = CITIES[from].y;
+  const tx = CITIES[to].x, ty = CITIES[to].y;
+  const dx = tx - fx, dy = ty - fy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const nx = -dy/dist, ny = dx/dist;
+  
+  // Parallel offset for double routes
+  const offsetAmt = offset * 6;
+  const ox = nx * offsetAmt, oy = ny * offsetAmt;
+  
+  // Segment positions along route
+  const segments = [];
+  const gap = 0.04; // gap between segments
+  const segLen = (1 - gap * (length-1)) / length;
+  
+  for(let i = 0; i < length; i++) {
+    const t1 = i * (segLen + gap);
+    const t2 = t1 + segLen;
+    const x1 = fx + dx*t1 + ox;
+    const y1 = fy + dy*t1 + oy;
+    const x2 = fx + dx*t2 + ox;
+    const y2 = fy + dy*t2 + oy;
+    segments.push({x1, y1, x2, y2});
+  }
+  return {segments, ox, oy};
+}
+
+function buildBoardSVG() {
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${BOARD_W}" height="${BOARD_H}" viewBox="0 0 ${BOARD_W} ${BOARD_H}" id="main-board-svg">`;
+  
+  // Background
+  svg += `<defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="2" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.5)"/>
+    </filter>
+    <filter id="glow-filter">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <pattern id="board-texture" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="#c9ab82"/>
+      <path d="M0,50 Q25,30 50,50 Q75,70 100,50" fill="none" stroke="rgba(150,110,60,0.15)" stroke-width="1"/>
+      <path d="M50,0 Q30,25 50,50 Q70,75 50,100" fill="none" stroke="rgba(150,110,60,0.1)" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="boardVignette" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.25)"/>
+    </radialGradient>
+  </defs>`;
+  
+  // Board background
+  svg += `<rect width="${BOARD_W}" height="${BOARD_H}" fill="url(#board-texture)" rx="4"/>`;
+  svg += `<rect width="${BOARD_W}" height="${BOARD_H}" fill="url(#boardVignette)" rx="4"/>`;
+  
+  // US map outline (simplified SVG path)
+  svg += `<path d="M 85,105 L 355,80 L 480,75 L 720,100 L 900,120 L 930,150 L 950,200 L 940,260 L 920,320 L 900,370 L 870,440 L 850,500 L 800,530 L 750,520 L 700,510 L 650,515 L 600,510 L 540,520 L 480,530 L 440,520 L 390,500 L 310,490 L 250,475 L 200,465 L 150,450 L 105,435 L 75,400 L 65,360 L 60,300 L 65,250 L 70,200 L 75,150 Z"
+    fill="rgba(180,200,160,0.15)" stroke="rgba(100,140,80,0.3)" stroke-width="1.5"/>`;
+  
+  // State borders (very simplified)
+  const stateBorders = [
+    "M 370,85 L 370,340", "M 490,80 L 490,340", "M 610,95 L 610,340",
+    "M 730,105 L 730,340", "M 730,105 L 730,200", "M 730,340 L 900,340",
+    "M 490,340 L 490,510", "M 370,340 L 370,500", "M 610,340 L 650,515",
+    "M 730,340 L 730,420", "M 85,105 L 85,440",
+  ];
+  stateBorders.forEach(d => {
+    svg += `<path d="${d}" fill="none" stroke="rgba(120,100,70,0.2)" stroke-width="0.8" stroke-dasharray="4,3"/>`;
+  });
+  
+  // ROUTES
+  const routeOffsets = {};
+  ROUTES.forEach(route => {
+    const key = [route.from, route.to].sort().join('-');
+    if(!routeOffsets[key]) routeOffsets[key] = 0;
+    else routeOffsets[key]++;
+  });
+  
+  const routeOffsetCounter = {};
+  
+  ROUTES.forEach((route, idx) => {
+    const key = [route.from, route.to].sort().join('-');
+    if(routeOffsetCounter[key] === undefined) routeOffsetCounter[key] = 0;
+    const myOffset = routeOffsetCounter[key];
+    routeOffsetCounter[key]++;
+    
+    const offset = routeOffsets[key] > 0 ? (myOffset === 0 ? -1 : 1) : 0;
+    const {segments} = routeSegmentPath(route.from, route.to, route.length, offset, idx);
+    
+    const claimedBy = G.routes[route.id];
+    const segColor = claimedBy !== undefined ? getPlayerColorHex(claimedBy) : getCardColorHex(route.color);
+    const segOpacity = claimedBy !== undefined ? 0.95 : 0.75;
+    const strokeWidth = 8;
+    
+    let routeGroup = `<g class="route-group" id="route-${route.id}" data-route="${route.id}" 
+      style="cursor:${G.claimMode && claimedBy === undefined ? 'pointer' : 'default'}">`;
+    
+    // Clickable invisible overlay
+    const fx = CITIES[route.from].x, fy = CITIES[route.from].y;
+    const tx = CITIES[route.to].x, ty = CITIES[route.to].y;
+    
+    segments.forEach((seg, si) => {
+      const dx = seg.x2-seg.x1, dy = seg.y2-seg.y1;
+      const len = Math.sqrt(dx*dx+dy*dy);
+      const angle = Math.atan2(dy,dx)*180/Math.PI;
+      
+      // Shadow
+      routeGroup += `<rect x="${seg.x1}" y="${seg.y1-4}" width="${len}" height="8"
+        rx="3" fill="rgba(0,0,0,0.4)"
+        transform="rotate(${angle},${seg.x1},${seg.y1})"
+        style="pointer-events:none;"/>`;
+      
+      // Segment
+      routeGroup += `<rect x="${seg.x1}" y="${seg.y1-4}" width="${len}" height="8"
+        rx="3" fill="${segColor}" opacity="${segOpacity}"
+        stroke="${claimedBy!==undefined ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)'}"
+        stroke-width="${claimedBy!==undefined ? 1.5 : 0.8}"
+        transform="rotate(${angle},${seg.x1},${seg.y1})"
+        class="route-segment" data-route="${route.id}" data-seg="${si}"
+        style="${claimedBy===undefined?'filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))':''}"/>`;
+      
+      // If claimed, add train icon-ish stripe
+      if(claimedBy !== undefined) {
+        routeGroup += `<rect x="${seg.x1+len*0.3}" y="${seg.y1-2}" width="${len*0.4}" height="4"
+          rx="1" fill="rgba(255,255,255,0.3)"
+          transform="rotate(${angle},${seg.x1},${seg.y1})"
+          style="pointer-events:none;"/>`;
+      }
+      
+      // Click target
+      routeGroup += `<rect x="${seg.x1-2}" y="${seg.y1-6}" width="${len+4}" height="12"
+        rx="3" fill="transparent"
+        transform="rotate(${angle},${seg.x1},${seg.y1})"
+        onclick="handleRouteClick('${route.id}')"
+        style="cursor:pointer;"/>`;
+    });
+    
+    routeGroup += `</g>`;
+    svg += routeGroup;
+  });
+  
+  // CITIES
+  Object.entries(CITIES).forEach(([cityId, city]) => {
+    svg += `<g class="city-node" id="city-${cityId}">
+      <circle cx="${city.x}" cy="${city.y}" r="8" fill="#3d1f0a" stroke="#c8962a" stroke-width="2" filter="url(#shadow)"/>
+      <circle cx="${city.x}" cy="${city.y}" r="5" fill="#c8962a"/>
+      <circle cx="${city.x-1}" cy="${city.y-1}" r="2" fill="rgba(255,220,100,0.7)"/>
+    </g>`;
+    
+    // City label
+    const lx = city.x + (city.x < 100 ? -5 : city.x > 850 ? 5 : 0);
+    const ly = city.y - 12;
+    const anchor = city.x < 100 ? 'end' : city.x > 850 ? 'start' : 'middle';
+    
+    svg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}"
+      font-family="'Special Elite', cursive" font-size="10" fill="#2d1505"
+      stroke="rgba(245,232,200,0.8)" stroke-width="3" paint-order="stroke"
+      style="pointer-events:none; user-select:none;">${city.label}</text>`;
+  });
+  
+  // Title on board
+  svg += `<text x="${BOARD_W/2}" y="580" text-anchor="middle"
+    font-family="'Cinzel', serif" font-size="13" font-weight="700"
+    fill="rgba(100,60,20,0.5)" style="pointer-events:none; user-select:none;">
+    TICKET TO RIDE — AMERICA
+  </text>`;
+  
+  svg += `</svg>`;
+  return svg;
+}
+
+// ===== INIT GAME =====
+
+function startGame(numHumans, numCPU) {
+  G.numHumans = numHumans;
+  G.numCPU = numCPU;
+  G.players = [];
+  
+  // Create players
+  for(let i = 0; i < numHumans + numCPU; i++) {
+    const isHuman = i < numHumans;
+    G.players.push({
+      name: isHuman ? (numHumans > 1 ? `Player ${i+1}` : 'You') : PLAYER_NAMES_CPU[i - numHumans],
+      isHuman,
+      hand: [],
+      tickets: [],
+      score: 0,
+      trains: 45,
+      color: PLAYER_COLORS[i],
+      claimedRoutes: [],
+      longestRoute: 0,
+      ticketBonus: 0,
+      ticketPenalty: 0,
+      longestRouteBonus: 0,
+      finalScore: 0,
+    });
+  }
+  
+  // Build decks
+  G.cardDeck = buildCardDeck();
+  G.discardPile = [];
+  G.ticketDeck = shuffle([...DESTINATION_TICKETS]);
+  G.routes = {};
+  G.currentPlayer = 0;
+  G.viewingPlayer = 0;
+  G.turn = 1;
+  G.phase = 'draw';
+  G.drawCount = 0;
+  G.lastRound = false;
+  G.lastRoundTrigger = -1;
+  G.claimMode = false;
+  G.gameOver = false;
+  
+  // Deal 4 cards to each player
+  G.players.forEach(p => {
+    for(let i = 0; i < 4; i++) {
+      p.hand.push(drawCard(G.cardDeck, G.discardPile));
+    }
+  });
+  
+  // Deal face-up cards (5)
+  G.faceUpCards = [];
+  for(let i = 0; i < 5; i++) {
+    G.faceUpCards.push(drawCard(G.cardDeck, G.discardPile));
+  }
+  replenishFaceUp();
+  
+  // Each player draws initial tickets (must keep at least 2 of 3)
+  G.players.forEach((p, i) => {
+    p.initialTickets = [];
+    for(let j = 0; j < 3; j++) {
+      if(G.ticketDeck.length > 0) p.initialTickets.push(G.ticketDeck.pop());
+    }
+  });
+  
+  // Hide title, show game
+  document.getElementById('title-screen').style.display = 'none';
+  const gc = document.getElementById('game-container');
+  gc.style.display = 'flex';
+  
+  // Render board
+  renderBoard();
+  renderTopScores();
+  renderHand();
+  renderTickets();
+  renderFaceUpCards();
+  updateDeckCounts();
+  setupBoardInteraction();
+  
+  // Initial ticket selection for human(s), then start
+  doInitialTicketSelection(0);
+}
+
+function replenishFaceUp() {
+  // If 3+ wilds, reshuffle
+  let wildCount = G.faceUpCards.filter(c => c === 'wild').length;
+  if(wildCount >= 3) {
+    G.discardPile.push(...G.faceUpCards);
+    G.faceUpCards = [];
+    wildCount = 0;
+  }
+  while(G.faceUpCards.length < 5 && G.cardDeck.length > 0) {
+    G.faceUpCards.push(drawCard(G.cardDeck, G.discardPile));
+  }
+  // Re-check
+  wildCount = G.faceUpCards.filter(c => c === 'wild').length;
+  if(wildCount >= 3) {
+    G.discardPile.push(...G.faceUpCards);
+    G.faceUpCards = [];
+    while(G.faceUpCards.length < 5 && G.cardDeck.length > 0) {
+      G.faceUpCards.push(drawCard(G.cardDeck, G.discardPile));
+    }
+  }
+}
+
+// ===== INITIAL TICKET SELECTION =====
+
+let ticketSelectionCallback = null;
+
+function doInitialTicketSelection(playerIdx) {
+  if(playerIdx >= G.players.length) {
+    // All done, start game
+    updatePhaseDisplay();
+    updateActionButtons();
+    log(`🎮 Game started! ${G.players[0].name}'s turn.`, true);
+    if(!G.players[0].isHuman) {
+      setTimeout(() => doCPUTurn(), 800);
+    }
+    return;
+  }
+  
+  const player = G.players[playerIdx];
+  if(!player.isHuman) {
+    // CPU keeps all tickets
+    player.tickets.push(...player.initialTickets);
+    player.initialTickets = [];
+    doInitialTicketSelection(playerIdx + 1);
+    return;
+  }
+  
+  // In 2-player mode, show pass screen before revealing tickets to next human
+  const doShowTickets = () => {
+    G.viewingPlayer = playerIdx;
+    renderHand();
+    renderTickets();
+    showTicketSelectionModal(player.initialTickets, 2, (kept) => {
+      player.tickets.push(...kept);
+      player.initialTickets = [];
+      renderTickets();
+      doInitialTicketSelection(playerIdx + 1);
+    });
+  };
+  
+  if(G.numHumans > 1 && playerIdx > 0) {
+    showPassDeviceScreen(playerIdx, doShowTickets);
+  } else {
+    doShowTickets();
+  }
+}
+
+function showTicketSelectionModal(tickets, minKeep, callback) {
+  const selected = new Set();
+  
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-title">Choose Destination Tickets</div>
+      <div class="modal-subtitle">Select at least ${minKeep} tickets to keep</div>
+      <div class="ticket-choice-grid" id="ticket-choice-grid"></div>
+      <button class="action-btn btn-primary" id="keep-tickets-btn" onclick="confirmTickets()" disabled>
+        Keep Selected Tickets
+      </button>
+    </div>
+  `;
+  
+  document.body.appendChild(overlay);
+  
+  const grid = overlay.querySelector('#ticket-choice-grid');
+  tickets.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'ticket-choice-card';
+    card.innerHTML = `
+      <div>
+        <div class="ticket-route">${CITIES[t.from]?.label || t.from} → ${CITIES[t.to]?.label || t.to}</div>
+      </div>
+      <div class="ticket-val">${t.points}</div>
+    `;
+    card.onclick = () => {
+      if(selected.has(i)) {
+        selected.delete(i);
+        card.classList.remove('selected');
+      } else {
+        selected.add(i);
+        card.classList.add('selected');
+      }
+      const btn = overlay.querySelector('#keep-tickets-btn');
+      btn.disabled = selected.size < minKeep;
+      btn.textContent = `Keep ${selected.size} Ticket${selected.size!==1?'s':''}`;
+    };
+    grid.appendChild(card);
+  });
+  
+  window.confirmTickets = () => {
+    const kept = tickets.filter((_, i) => selected.has(i));
+    document.body.removeChild(overlay);
+    callback(kept);
+  };
+}
+
+// ===== DRAW TICKETS =====
+
+function drawTickets() {
+  const player = G.players[G.currentPlayer];
+  if(!player.isHuman) return;
+  if(G.claimMode) return;
+  if(G.phase !== 'draw' || G.drawCount > 0) {
+    showNotification('Cannot draw tickets now — draw train cards first or end turn');
+    return;
+  }
+  
+  const available = [];
+  for(let i = 0; i < 3 && G.ticketDeck.length > 0; i++) {
+    available.push(G.ticketDeck.pop());
+  }
+  
+  if(available.length === 0) {
+    showNotification('Ticket deck is empty!');
+    return;
+  }
+  
+  const minKeep = available.length >= 3 ? 1 : 1;
+  
+  showTicketSelectionModal(available, 1, (kept) => {
+    const discarded = available.filter(t => !kept.includes(t));
+    player.tickets.push(...kept);
+    // Return discarded to bottom of deck
+    G.ticketDeck.unshift(...discarded);
+    
+    renderTickets();
+    updateDeckCounts();
+    log(`${player.name} drew ${kept.length} destination ticket${kept.length>1?'s':''}.`);
+    endTurn();
+  });
+}
+
+// ===== DRAW TRAIN CARDS =====
+
+// Remove the duplicate drawFaceUpCard that was left above - already defined in renderTickets block above
+
+function updateActionButtons() {
+  const player = G.players[G.currentPlayer];
+  const isHuman = player && player.isHuman;
+  
+  const claimBtn = document.getElementById('claim-route-btn');
+  const endBtn = document.getElementById('end-turn-btn');
+  
+  claimBtn.disabled = !isHuman || G.drawCount > 0;
+  endBtn.disabled = !isHuman;
+  
+  // Update draw instructions
+  updateDrawInstructions();
+}
+
+function drawFromDeck() {
+  const player = G.players[G.currentPlayer];
+  if(!player.isHuman) return;
+  if(G.claimMode) return;
+  
+  if(G.phase !== 'draw') {
+    showNotification('Not your turn to draw!');
+    return;
+  }
+  
+  if(G.cardDeck.length + G.discardPile.length === 0) {
+    showNotification('No cards left in deck!');
+    return;
+  }
+  
+  const card = drawCard(G.cardDeck, G.discardPile);
+  player.hand.push(card);
+  G.drawCount++;
+  
+  log(`${player.name} drew a card from the deck.`);
+  renderHand();
+  updateDeckCounts();
+  
+  if(G.drawCount >= 2) {
+    endTurn();
+  } else {
+    updateDrawInstructions();
+  }
+}
+
+function updateDrawInstructions() {
+  const el = document.getElementById('draw-instructions');
+  if(G.drawCount === 0) el.textContent = 'Click cards to draw (2 draws)';
+  else if(G.drawCount === 1) el.textContent = '1 draw remaining — pick another card';
+  else el.textContent = '';
+}
+
+// ===== CLAIM ROUTE =====
+
+function enterClaimMode() {
+  const player = G.players[G.currentPlayer];
+  if(!player.isHuman || !player.isHuman) return;
+  
+  G.claimMode = !G.claimMode;
+  const btn = document.getElementById('claim-route-btn');
+  if(G.claimMode) {
+    btn.textContent = '❌ Cancel Claim';
+    btn.style.background = 'linear-gradient(135deg, #27ae60, #2ecc71)';
+    showNotification('Click a route on the map to claim it!');
+    document.getElementById('board-container').style.cursor = 'crosshair';
+  } else {
+    btn.textContent = '🚂 Claim Route';
+    btn.style.background = '';
+    document.getElementById('board-container').style.cursor = 'grab';
+  }
+  renderBoard();
+}
+
+function handleRouteClick(routeId) {
+  if(!G.claimMode) return;
+  const player = G.players[G.currentPlayer];
+  if(!player.isHuman) return;
+  
+  const route = ROUTES.find(r => r.id === routeId);
+  if(!route) return;
+  
+  if(G.routes[routeId] !== undefined) {
+    showNotification('This route is already claimed!');
+    return;
+  }
+  
+  if(!canClaimRoute(route, player)) {
+    const totalPlayers = G.players.length;
+    if(totalPlayers < 4 && route.double) {
+      showNotification(`Double routes require 4+ players in smaller games!`);
+    } else {
+      showNotification(`Cannot claim this route!`);
+    }
+    return;
+  }
+  
+  const affordableColors = getAffordableColors(route, player.hand);
+  if(affordableColors.length === 0) {
+    showNotification(`Not enough cards to claim this ${route.length}-length route!`);
+    return;
+  }
+  
+  if(affordableColors.length === 1) {
+    doClaimRoute(route, affordableColors[0], player);
+  } else {
+    showColorChoiceModal(route, affordableColors, player);
+  }
+}
+
+function showColorChoiceModal(route, colors, player) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'color-choice-modal';
+  
+  const wildCount = getWildCount(player.hand);
+  
+  let colorsHtml = colors.map(c => {
+    const cc = getColorCount(player.hand, c);
+    const needed = route.length;
+    const wildsNeeded = Math.max(0, needed - cc);
+    return `<button class="color-choice-btn" style="background:${getCardColorHex(c)};"
+      onclick="confirmColorChoice('${c}', '${route.id}')">
+      ${c.toUpperCase()}<br/><span style="font-size:9px;opacity:0.8;">${cc}+${wildsNeeded}🃏</span>
+    </button>`;
+  }).join('');
+  
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-title">Choose Color</div>
+      <div class="modal-subtitle">
+        ${CITIES[route.from].label} → ${CITIES[route.to].label}<br/>
+        Length: ${route.length} | You have ${wildCount} locomotive(s)
+      </div>
+      <div class="color-choice-grid">${colorsHtml}</div>
+      <button class="action-btn btn-secondary" onclick="document.getElementById('color-choice-modal').remove()">
+        Cancel
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+window.confirmColorChoice = function(color, routeId) {
+  const modal = document.getElementById('color-choice-modal');
+  if(modal) modal.remove();
+  const route = ROUTES.find(r => r.id === routeId);
+  const player = G.players[G.currentPlayer];
+  doClaimRoute(route, color, player);
+};
+
+function doClaimRoute(route, color, player) {
+  const playerIdx = G.players.indexOf(player);
+  const wilds = getWildCount(player.hand);
+  const colorCount = getColorCount(player.hand, color);
+  const needWilds = Math.max(0, route.length - colorCount);
+  
+  if(needWilds > wilds) {
+    showNotification('Not enough cards!');
+    return;
+  }
+  
+  // Remove cards from hand
+  let removed = 0;
+  const newHand = [];
+  for(const card of player.hand) {
+    if(card === color && removed < route.length - needWilds) {
+      G.discardPile.push(card);
+      removed++;
+    } else if(card === 'wild' && removed < route.length && removed >= route.length - needWilds) {
+      G.discardPile.push(card);
+      removed++;
+    } else {
+      newHand.push(card);
+    }
+  }
+  player.hand = newHand;
+  
+  // Claim the route
+  G.routes[route.id] = playerIdx;
+  player.trains -= route.length;
+  player.claimedRoutes.push(route.id);
+  
+  // Score
+  const pts = routeScore(route.length);
+  player.score += pts;
+  
+  // Cancel claim mode
+  G.claimMode = false;
+  const btn = document.getElementById('claim-route-btn');
+  btn.textContent = '🚂 Claim Route';
+  btn.style.background = '';
+  document.getElementById('board-container').style.cursor = 'grab';
+  
+  log(`🚂 ${player.name} claimed ${CITIES[route.from].label} → ${CITIES[route.to].label} for ${pts} points!`);
+  showFloatingScore(pts, playerIdx);
+  
+  // Check longest route
+  updateLongestRoute();
+  
+  // Check last round trigger
+  if(player.trains <= 2 && !G.lastRound) {
+    G.lastRound = true;
+    G.lastRoundTrigger = playerIdx;
+    showNotification(`⚠️ ${player.name} has ${player.trains} trains left — LAST ROUND!`);
+    log(`⚠️ ${player.name} triggered the final round!`, true);
+  }
+  
+  renderBoard();
+  renderHand();
+  renderTickets();
+  renderTopScores();
+  updateDeckCounts();
+  
+  endTurn();
+}
+
+function updateLongestRoute() {
+  let maxLen = G.longestRouteLength;
+  let maxPlayer = G.longestRouteHolder;
+  
+  G.players.forEach((p, i) => {
+    const len = computeLongestContinuousRoute(i);
+    if(len > maxLen && len >= 6) {
+      maxLen = len;
+      maxPlayer = i;
+    }
+  });
+  
+  if(maxPlayer !== G.longestRouteHolder) {
+    G.longestRouteHolder = maxPlayer;
+    G.longestRouteLength = maxLen;
+    if(maxPlayer >= 0) {
+      log(`🏆 ${G.players[maxPlayer].name} now has the longest route (${maxLen} trains)!`);
+    }
+  } else {
+    G.longestRouteLength = maxLen;
+  }
+}
+
+// ===== END TURN =====
+
+function endTurn() {
+  G.phase = 'draw';
+  G.drawCount = 0;
+  G.claimMode = false;
+  
+  // Check if game should end (last round completed)
+  if(G.lastRound) {
+    // Check if current player is the last one before the trigger player
+    const prevOfTrigger = (G.lastRoundTrigger - 1 + G.players.length) % G.players.length;
+    if(G.currentPlayer === prevOfTrigger) {
+      triggerGameOver();
+      return;
+    }
+    // Special case: trigger player is 0, current is last player
+    if(G.lastRoundTrigger === 0 && G.currentPlayer === G.players.length - 1) {
+      triggerGameOver();
+      return;
+    }
+  }
+  
+  // Advance to next player
+  G.currentPlayer = (G.currentPlayer + 1) % G.players.length;
+  if(G.currentPlayer === 0) G.turn++;
+  G.totalTurns++;
+  
+  document.getElementById('turn-counter').textContent = G.turn;
+  
+  const nextPlayer = G.players[G.currentPlayer];
+  
+  if(nextPlayer.isHuman) {
+    // In 2-player mode, show a "pass device" screen before revealing the next player's hand
+    if(G.numHumans > 1) {
+      showPassDeviceScreen(G.currentPlayer, () => {
+        G.viewingPlayer = G.currentPlayer;
+        renderTopScores();
+        renderFaceUpCards();
+        renderHand();
+        renderTickets();
+        updateActionButtons();
+        updatePhaseDisplay();
+        updateCurrentPlayerIndicator();
+        updateDrawInstructions();
+      });
+    } else {
+      G.viewingPlayer = G.currentPlayer;
+      renderTopScores();
+      renderFaceUpCards();
+      renderHand();
+      renderTickets();
+      updateActionButtons();
+      updatePhaseDisplay();
+      updateCurrentPlayerIndicator();
+      updateDrawInstructions();
+    }
+  } else {
+    // CPU turn — keep showing the last human's panel, run CPU
+    renderTopScores();
+    renderFaceUpCards();
+    renderHand();
+    renderTickets();
+    updateActionButtons();
+    updatePhaseDisplay();
+    updateCurrentPlayerIndicator();
+    updateDrawInstructions();
+    document.getElementById('cpu-thinking').classList.add('show');
+    const delay = 900 + Math.random() * 1100;
+    setTimeout(() => {
+      document.getElementById('cpu-thinking').classList.remove('show');
+      doCPUTurn();
+    }, delay);
+  }
+}
+
+function showPassDeviceScreen(nextPlayerIdx, callback) {
+  const player = G.players[nextPlayerIdx];
+  const color = getPlayerColorHex(nextPlayerIdx);
+  const overlay = document.createElement('div');
+  overlay.id = 'pass-device-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:800;background:rgba(10,5,2,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(8px);';
+  
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'text-align:center;padding:40px;';
+  
+  const label = document.createElement('div');
+  label.style.cssText = 'font-family:Cinzel,serif;font-size:14px;letter-spacing:4px;color:rgba(255,255,255,0.4);margin-bottom:20px;text-transform:uppercase;';
+  label.textContent = 'Pass the device to';
+  
+  const dot = document.createElement('div');
+  dot.style.cssText = 'width:60px;height:60px;border-radius:50%;background:' + color + ';margin:0 auto 20px;border:4px solid rgba(255,255,255,0.3);';
+  
+  const nameEl = document.createElement('div');
+  nameEl.style.cssText = 'font-family:Cinzel,serif;font-size:42px;font-weight:900;color:' + color + ';text-shadow:0 0 30px ' + color + '88;margin-bottom:8px;';
+  nameEl.textContent = player.name;
+  
+  const sub = document.createElement('div');
+  sub.style.cssText = 'font-family:Special Elite,cursive;font-size:16px;color:rgba(255,255,255,0.5);margin-bottom:40px;';
+  sub.textContent = "It's your turn!";
+  
+  const btn = document.createElement('button');
+  btn.style.cssText = 'font-family:Cinzel,serif;font-size:16px;font-weight:700;letter-spacing:2px;color:' + color + ';background:transparent;border:2px solid ' + color + ';padding:14px 50px;cursor:pointer;border-radius:4px;';
+  btn.textContent = "I'm Ready — Show My Hand";
+  btn.addEventListener('click', () => { overlay.remove(); callback(); });
+  
+  wrapper.appendChild(label);
+  wrapper.appendChild(dot);
+  wrapper.appendChild(nameEl);
+  wrapper.appendChild(sub);
+  wrapper.appendChild(btn);
+  overlay.appendChild(wrapper);
+  document.body.appendChild(overlay);
+}
+
+// ===== CPU AI =====
+
+function doCPUTurn() {
+  const player = G.players[G.currentPlayer];
+  const playerIdx = G.currentPlayer;
+  
+  // Try to claim a route first (if we have enough cards)
+  const claimable = ROUTES.filter(r => {
+    if(G.routes[r.id] !== undefined) return false;
+    if(!canClaimRoute(r, player)) return false;
+    return getAffordableColors(r, player.hand).length > 0;
+  });
+  
+  // Sort by length (prefer longer routes)
+  claimable.sort((a, b) => b.length - a.length);
+  
+  // Try to claim routes useful for tickets
+  let bestRoute = null;
+  
+  if(player.tickets.length > 0 && claimable.length > 0) {
+    // Find routes that help complete tickets
+    const ticketCities = new Set();
+    player.tickets.forEach(t => {
+      if(!checkTicketCompleted(t, playerIdx)) {
+        ticketCities.add(t.from);
+        ticketCities.add(t.to);
+      }
+    });
+    
+    // Prefer routes connecting to ticket cities
+    const ticketRoutes = claimable.filter(r => 
+      ticketCities.has(r.from) || ticketCities.has(r.to)
+    );
+    
+    if(ticketRoutes.length > 0) {
+      ticketRoutes.sort((a, b) => b.length - a.length);
+      bestRoute = ticketRoutes[0];
+    } else if(claimable.length > 0 && claimable[0].length >= 4) {
+      bestRoute = claimable[0];
+    }
+  } else if(claimable.length > 0 && claimable[0].length >= 4) {
+    bestRoute = claimable[0];
+  }
+  
+  if(bestRoute && Math.random() > 0.2) {
+    // Claim the route
+    const colors = getAffordableColors(bestRoute, player.hand);
+    if(colors.length > 0) {
+      // Pick most plentiful color
+      let bestColor = colors[0];
+      let bestCount = 0;
+      colors.forEach(c => {
+        const cnt = getColorCount(player.hand, c);
+        if(cnt > bestCount) { bestCount = cnt; bestColor = c; }
+      });
+      doClaimRoute(bestRoute, bestColor, player);
+      return;
+    }
+  }
+  
+  // Draw cards
+  let drawn = 0;
+  
+  // Check if any face-up cards are useful
+  const usefulFaceUp = G.faceUpCards.map((c, i) => ({c, i})).filter(({c}) => {
+    if(!c) return false;
+    // Count how many we have
+    const existing = getColorCount(player.hand, c);
+    // Wilds always useful
+    if(c === 'wild' && drawn === 0) return true;
+    return existing >= 2 || c === player.preferredColor;
+  });
+  
+  if(usefulFaceUp.length > 0 && Math.random() > 0.3) {
+    const pick = usefulFaceUp[0];
+    const card = G.faceUpCards[pick.i];
+    player.hand.push(card);
+    G.faceUpCards[pick.i] = drawCard(G.cardDeck, G.discardPile);
+    replenishFaceUp();
+    
+    if(card === 'wild') {
+      log(`🤖 ${player.name} drew a locomotive card.`);
+      renderBoard();
+      renderFaceUpCards();
+      updateDeckCounts();
+      setTimeout(() => endTurn(), 400);
+      return;
+    }
+    
+    log(`🤖 ${player.name} drew a ${card} card.`);
+    drawn++;
+    renderFaceUpCards();
+    
+    if(drawn >= 2) {
+      renderBoard();
+      updateDeckCounts();
+      setTimeout(() => endTurn(), 400);
+      return;
+    }
+  }
+  
+  // Draw from deck
+  while(drawn < 2 && G.cardDeck.length + G.discardPile.length > 0) {
+    const card = drawCard(G.cardDeck, G.discardPile);
+    player.hand.push(card);
+    drawn++;
+  }
+  
+  if(drawn > 0) log(`🤖 ${player.name} drew ${drawn} card${drawn>1?'s':''} from the deck.`);
+  
+  renderBoard();
+  renderFaceUpCards();
+  updateDeckCounts();
+  renderTopScores();
+  
+  setTimeout(() => endTurn(), 400);
+}
+
+// ===== GAME OVER =====
+
+function triggerGameOver() {
+  G.gameOver = true;
+  computeFinalScores();
+  
+  // Sort by final score
+  const sorted = [...G.players].map((p, i) => ({...p, idx: i}))
+    .sort((a, b) => b.finalScore - a.finalScore);
+  
+  const container = document.getElementById('end-scores-container');
+  container.innerHTML = '';
+  
+  sorted.forEach((p, rank) => {
+    const row = document.createElement('div');
+    row.className = 'end-score-row' + (rank === 0 ? ' winner' : '');
+    const color = getPlayerColorHex(p.idx);
+    row.innerHTML = `
+      <div class="end-rank">${rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : `${rank+1}.`}</div>
+      <div style="width:14px;height:14px;border-radius:50%;background:${color};flex-shrink:0;"></div>
+      <div class="end-player-name">${p.name}${p.longestRouteBonus > 0 ? ' <span class="longest-route-badge">🛤️ LONGEST</span>' : ''}</div>
+      <div>
+        <div class="end-score-total">${p.finalScore}</div>
+        <div class="end-score-detail">Routes: +${p.score} | Tickets: +${p.ticketBonus}/-${p.ticketPenalty}${p.longestRouteBonus > 0 ? ' | Longest: +10' : ''}</div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+  
+  const endScreen = document.getElementById('end-screen');
+  endScreen.style.display = 'flex';
+  
+  log(`🏁 Game Over! ${sorted[0].name} wins with ${sorted[0].finalScore} points!`, true);
+}
+
+// ===== RENDER FUNCTIONS =====
+
+function renderBoard() {
+  const wrapper = document.getElementById('board-svg-wrapper');
+  wrapper.innerHTML = buildBoardSVG();
+  applyBoardTransform();
+}
+
+function applyBoardTransform() {
+  const wrapper = document.getElementById('board-svg-wrapper');
+  wrapper.style.transform = `translate(${G.boardX}px, ${G.boardY}px) scale(${G.boardScale})`;
+}
+
+function renderTopScores() {
+  const container = document.getElementById('top-scores-container');
+  container.innerHTML = '';
+  G.players.forEach((p, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'player-score-chip' + (i === G.currentPlayer ? ' active-turn' : '');
+    const color = getPlayerColorHex(i);
+    chip.innerHTML = `
+      <div class="player-color-dot" style="background:${color}"></div>
+      <div class="score-info">
+        <div class="player-name-chip">${p.name}${!p.isHuman ? ' 🤖' : ''}</div>
+        <div class="player-score-num">${p.score} pts</div>
+        <div class="trains-left">🚂 ${p.trains} trains</div>
+      </div>
+    `;
+    chip.style.background = `linear-gradient(135deg, rgba(0,0,0,0.4), rgba(20,20,20,0.3))`;
+    chip.style.borderColor = i === G.currentPlayer ? color : 'rgba(255,255,255,0.15)';
+    if(i === G.currentPlayer) {
+      chip.style.boxShadow = `0 0 12px ${color}88`;
+    }
+    container.appendChild(chip);
+  });
+}
+
+function renderHand() {
+  const player = G.players[G.viewingPlayer];
+  if(!player) return;
+  
+  // Update panel title to show whose hand this is
+  const handTitle = document.querySelector('#hand-section .panel-title');
+  if(handTitle) {
+    handTitle.textContent = G.numHumans > 1 ? player.name + "'s Hand" : 'Your Hand';
+  }
+  
+  const grid = document.getElementById('hand-cards-grid');
+  grid.innerHTML = '';
+  
+  const counts = {};
+  player.hand.forEach(c => { counts[c] = (counts[c]||0)+1; });
+  
+  CARD_COLORS.forEach(color => {
+    if(!counts[color]) return;
+    const div = document.createElement('div');
+    div.className = `hand-card-count color-${color}`;
+    div.innerHTML = `<span class="card-num">${counts[color]}</span>`;
+    div.title = `${color} (${counts[color]})`;
+    div.style.color = (color==='white'||color==='yellow'||color==='wild') ? '#1a0d05' : 'white';
+    div.style.textShadow = (color==='white'||color==='yellow'||color==='wild') ? 'none' : '0 1px 3px rgba(0,0,0,0.8)';
+    grid.appendChild(div);
+  });
+  
+  document.getElementById('hand-total').textContent = player.hand.length;
+}
+
+function renderTickets() {
+  const player = G.players[G.viewingPlayer];
+  if(!player) return;
+  const playerIdx = G.viewingPlayer;
+  
+  // Update tickets title
+  const ticketsTitle = document.querySelector('#tickets-section .panel-title');
+  if(ticketsTitle) {
+    ticketsTitle.textContent = G.numHumans > 1 ? player.name + "'s Tickets" : 'Your Tickets';
+  }
+  
+  const list = document.getElementById('tickets-list');
+  list.innerHTML = '';
+  
+  if(player.tickets.length === 0) {
+    list.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,0.4);text-align:center;">No tickets yet</div>';
+    return;
+  }
+  
+  player.tickets.forEach(t => {
+    const completed = checkTicketCompleted(t, playerIdx);
+    const div = document.createElement('div');
+    div.className = 'ticket-item' + (completed ? ' completed' : '');
+    const fromLabel = CITIES[t.from]?.label || t.from;
+    const toLabel = CITIES[t.to]?.label || t.to;
+    div.innerHTML = `
+      <div>
+        <div style="font-size:11px;">${fromLabel}</div>
+        <div style="font-size:9px;opacity:0.6;">→ ${toLabel}</div>
+        ${completed ? '<div style="font-size:9px;color:#27ae60;">✓ Complete</div>' : ''}
+      </div>
+      <div class="ticket-points" style="${completed?'color:#27ae60':''}">${completed?'+':''}${t.points}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function drawFaceUpCard(idx) {
+  const player = G.players[G.currentPlayer];
+  if(!player.isHuman) return;
+  if(G.claimMode) return;
+  
+  if(G.phase !== 'draw') {
+    showNotification('You can only draw cards during your turn!');
+    return;
+  }
+  
+  const card = G.faceUpCards[idx];
+  if(!card) return;
+  
+  // Wild cards can only be taken as the only draw
+  if(card === 'wild' && G.drawCount > 0) {
+    showNotification('Cannot take a locomotive as second draw!');
+    return;
+  }
+  
+  player.hand.push(card);
+  G.faceUpCards[idx] = (G.cardDeck.length + G.discardPile.length > 0) 
+    ? drawCard(G.cardDeck, G.discardPile) 
+    : null;
+  replenishFaceUp();
+  
+  log(`${player.name} drew a ${card} card.`);
+  
+  if(card === 'wild') {
+    G.drawCount = 2; // Locomotive counts as 2 draws
+  } else {
+    G.drawCount++;
+  }
+  
+  renderFaceUpCards();
+  renderHand();
+  updateDeckCounts();
+  
+  if(G.drawCount >= 2) {
+    endTurn();
+  } else {
+    updateDrawInstructions();
+  }
+}
+
+function renderFaceUpCards() {
+  const container = document.getElementById('face-up-cards');
+  container.innerHTML = '';
+  
+  G.faceUpCards.forEach((card, i) => {
+    if(!card) return;
+    const div = document.createElement('div');
+    div.className = `train-card color-${card}`;
+    div.innerHTML = card === 'wild' ? '🚂' : card.toUpperCase().substring(0,3);
+    div.style.color = (card==='white'||card==='yellow'||card==='wild') ? '#1a0d05' : 'white';
+    div.style.textShadow = (card==='white'||card==='yellow'||card==='wild') ? 'none' : '0 1px 3px rgba(0,0,0,0.8)';
+    div.onclick = () => drawFaceUpCard(i);
+    
+    // Disable if not human's turn or already drew 2
+    const player = G.players[G.currentPlayer];
+    const canDraw = player.isHuman && G.phase === 'draw' && !G.claimMode;
+    const wildDisable = card === 'wild' && G.drawCount > 0;
+    if(!canDraw || wildDisable) {
+      div.style.opacity = '0.6';
+      div.style.cursor = 'not-allowed';
+      div.onclick = wildDisable ? () => showNotification('Cannot take locomotive as second draw!') : null;
+    }
+    
+    container.appendChild(div);
+  });
+}
+
+function updateDeckCounts() {
+  document.getElementById('deck-count').textContent = G.cardDeck.length;
+  document.getElementById('ticket-deck-count').textContent = G.ticketDeck.length;
+}
+
+// (updateActionButtons defined above)
+
+function updatePhaseDisplay() {
+  const player = G.players[G.currentPlayer];
+  const display = document.getElementById('phase-display');
+  if(!player) return;
+  
+  if(!player.isHuman) {
+    display.textContent = `${player.name}'s Turn`;
+  } else {
+    display.textContent = G.drawCount === 0 ? 'Draw Cards or Claim Route' : 
+                          G.drawCount === 1 ? 'Draw 1 More Card' : 'Turn Complete';
+  }
+}
+
+function updateCurrentPlayerIndicator() {
+  const player = G.players[G.currentPlayer];
+  const el = document.getElementById('current-player-indicator');
+  
+  if(!player) return;
+  const color = getPlayerColorHex(G.currentPlayer);
+  
+  if(player.isHuman) {
+    el.textContent = `Your Turn${G.lastRound ? ' — ⚠️ Final Round!' : ''}`;
+    el.style.borderColor = color;
+    el.style.color = color;
+    el.style.display = 'block';
+  } else {
+    el.textContent = `${player.name}'s Turn`;
+    el.style.borderColor = color;
+    el.style.color = color;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 1500);
+  }
+}
+
+function log(msg, important = false) {
+  const l1 = document.getElementById('log-line-1');
+  const l2 = document.getElementById('log-line-2');
+  
+  l2.textContent = l1.textContent;
+  l2.className = 'log-entry';
+  l2.style.opacity = '0.6';
+  l2.style.fontSize = '12px';
+  
+  l1.textContent = msg;
+  l1.className = 'log-entry' + (important ? ' new-turn' : '');
+  l1.style.opacity = '1';
+  l1.style.fontSize = '13px';
+}
+
+function showNotification(msg) {
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function showFloatingScore(pts, playerIdx) {
+  const scoreEls = document.querySelectorAll('.player-score-chip');
+  const chip = scoreEls[playerIdx];
+  if(!chip) return;
+  
+  const rect = chip.getBoundingClientRect();
+  const div = document.createElement('div');
+  div.className = 'float-score-anim';
+  div.textContent = `+${pts}`;
+  div.style.left = `${rect.left + rect.width/2 - 20}px`;
+  div.style.top = `${rect.top}px`;
+  div.style.color = getPlayerColorHex(playerIdx);
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 1600);
+}
+
+// ===== ZOOM & PAN =====
+
+function zoomIn() {
+  G.boardScale = Math.min(G.boardScale * 1.2, 3);
+  applyBoardTransform();
+}
+
+function zoomOut() {
+  G.boardScale = Math.max(G.boardScale / 1.2, 0.4);
+  applyBoardTransform();
+}
+
+function resetZoom() {
+  G.boardScale = 0.95;
+  G.boardX = 0;
+  G.boardY = 0;
+  applyBoardTransform();
+}
+
+function setupBoardInteraction() {
+  const container = document.getElementById('board-container');
+  
+  container.addEventListener('mousedown', (e) => {
+    if(e.target.closest('.route-segment') || e.target.dataset.route) return;
+    G.isDragging = true;
+    G.dragStartX = e.clientX;
+    G.dragStartY = e.clientY;
+    G.dragStartBoardX = G.boardX;
+    G.dragStartBoardY = G.boardY;
+    container.style.cursor = 'grabbing';
+  });
+  
+  document.addEventListener('mousemove', (e) => {
+    if(!G.isDragging) return;
+    G.boardX = G.dragStartBoardX + (e.clientX - G.dragStartX);
+    G.boardY = G.dragStartBoardY + (e.clientY - G.dragStartY);
+    applyBoardTransform();
+  });
+  
+  document.addEventListener('mouseup', () => {
+    if(G.isDragging) {
+      G.isDragging = false;
+      document.getElementById('board-container').style.cursor = G.claimMode ? 'crosshair' : 'grab';
+    }
+  });
+  
+  container.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.max(0.4, Math.min(3, G.boardScale * delta));
+    
+    // Zoom toward mouse position
+    const rect = container.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    
+    G.boardX = mx - (mx - G.boardX) * (newScale / G.boardScale);
+    G.boardY = my - (my - G.boardY) * (newScale / G.boardScale);
+    G.boardScale = newScale;
+    applyBoardTransform();
+  }, {passive: false});
+}
+
+// ===== HELP =====
+
+function showHelp() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-title">How to Play</div>
+      <div style="font-family:'Special Elite',cursive; font-size:13px; color:var(--cream); line-height:1.7; max-height:60vh; overflow-y:auto;">
+        <p><strong style="color:var(--gold-light);">On Your Turn, Do ONE of:</strong></p>
+        <p>🃏 <strong>Draw 2 Train Cards</strong> — from face-up cards or deck. A locomotive (wild) counts as both draws.</p>
+        <p>🚂 <strong>Claim a Route</strong> — click "Claim Route", then click a route on the map. Spend matching colored cards equal to the route's length.</p>
+        <p>🎫 <strong>Draw Destination Tickets</strong> — draw 3, keep at least 1.</p>
+        <br/>
+        <p><strong style="color:var(--gold-light);">Scoring:</strong></p>
+        <p>Route lengths: 1=1pt, 2=2pts, 3=4pts, 4=7pts, 5=10pts, 6=15pts</p>
+        <p>Completed tickets: +points | Uncompleted: -points</p>
+        <p>Longest continuous route: +10 bonus points</p>
+        <br/>
+        <p><strong style="color:var(--gold-light);">End Game:</strong> Triggered when a player has ≤2 trains. All others get one more turn.</p>
+        <br/>
+        <p><strong style="color:var(--gold-light);">Controls:</strong></p>
+        <p>🖱️ Drag to pan the board | Scroll to zoom</p>
+        <p>⊕/⊖ buttons to zoom | ⟳ to reset view</p>
+      </div>
+      <button class="action-btn btn-secondary" style="margin-top:16px;" onclick="this.closest('.modal-overlay').remove()">
+        Got it!
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+// ===== STARTUP =====
+
+// Show title screen
+document.getElementById('title-screen').style.display = 'flex';
+</script>
+</body>
+</html>
